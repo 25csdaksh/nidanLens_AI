@@ -19,9 +19,17 @@ import billingRoutes from './routes/billingRoutes.js';
 const app = express();
 
 app.use(helmet());
+const allowedOrigins = new Set([
+  env.corsOrigin,
+  'https://nidanlens-ai.vercel.app',
+]);
+
 app.use(
   cors({
-    origin: env.corsOrigin,
+    origin: (origin, cb) => {
+      if (!origin || allowedOrigins.has(origin)) return cb(null, true);
+      return cb(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   })
 );
