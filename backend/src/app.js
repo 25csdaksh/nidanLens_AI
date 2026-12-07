@@ -27,7 +27,13 @@ const allowedOrigins = new Set([
 app.use(
   cors({
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.has(origin)) return cb(null, true);
+      if (
+        !origin ||
+        allowedOrigins.has(origin) ||
+        /^https:\/\/nidan.*\.vercel\.app$/.test(origin)
+      ) {
+        return cb(null, true);
+      }
       return cb(new Error('Not allowed by CORS'));
     },
     credentials: true,
