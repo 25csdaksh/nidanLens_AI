@@ -12,6 +12,7 @@ import reportRoutes from './routes/reportRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import assistantRoutes from './routes/assistantRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/history', historyRoutes);
+app.use('/api/v1/feedback', feedbackRoutes);
 
 app.use(errorHandler);
 

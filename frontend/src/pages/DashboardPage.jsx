@@ -17,6 +17,14 @@ export function DashboardPage() {
   const { user } = useAuth();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(
+    () => localStorage.getItem('nidan_onboarding_done') !== 'true'
+  );
+
+  const dismissOnboarding = () => {
+    localStorage.setItem('nidan_onboarding_done', 'true');
+    setShowOnboarding(false);
+  };
 
   useEffect(() => {
     api
@@ -43,6 +51,25 @@ export function DashboardPage() {
           </Button>
         </Link>
       </div>
+
+      {showOnboarding && (
+        <Card
+          title="Welcome to nidanLens_AI"
+          subtitle="Quick 3-step guide to getting started"
+          action={
+            <Button variant="ghost" size="sm" onClick={dismissOnboarding}>
+              Skip guide
+            </Button>
+          }
+        >
+          <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', marginBottom: '0.75rem' }}>
+            1. <strong>Upload</strong> a PDF, JPG, or PNG lab report. 2. <strong>Review</strong> extracted values and units. 3. <strong>Explore</strong> educational explanations and ask questions. nidanLens_AI is educational only and does not diagnose or prescribe.
+          </p>
+          <Button size="sm" onClick={dismissOnboarding}>
+            Got it
+          </Button>
+        </Card>
+      )}
 
       {/* Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
