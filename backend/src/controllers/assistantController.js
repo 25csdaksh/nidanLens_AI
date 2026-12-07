@@ -24,8 +24,6 @@ export async function chat(req, res, next) {
       }));
     }
 
-    const aiRes = await chatWithAIService(message, context, language);
-
     let conversation = null;
     if (conversationId) {
       conversation = await Conversation.findOne({ _id: conversationId, userId: req.user._id });
@@ -33,6 +31,15 @@ export async function chat(req, res, next) {
     if (!conversation) {
       conversation = new Conversation({ userId: req.user._id, reportId: reportId || undefined, messages: [] });
     }
+
+    if (conversation.messages.length > 0) {
+      context.history = conversation.messages.slice(-6).map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+    }
+
+    const aiRes = await chatWithAIService(message, context, language);
 
     conversation.messages.push({ role: 'user', content: message });
     conversation.messages.push({ role: 'assistant', content: aiRes.reply });

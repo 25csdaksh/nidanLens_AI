@@ -16,10 +16,24 @@ export async function analyzeReportWithAIService(fileBuffer, filename, mimeType)
     });
 
     if (!response.ok) {
-      throw new Error(`AI service responded with ${response.status}`);
+      const errBody = await response.json().catch(() => ({}));
+      const err = new Error(errBody.detail || `AI service responded with ${response.status}`);
+      err.status = response.status;
+      throw err;
     }
 
     return await response.json();
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const timeoutErr = new Error('AI service request timed out.');
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    if (!err.status) {
+      err.status = 503;
+      err.message = 'AI service is currently unavailable.';
+    }
+    throw err;
   } finally {
     clearTimeout(timeout);
   }
@@ -38,10 +52,24 @@ export async function chatWithAIService(message, context = {}, language = 'Engli
     });
 
     if (!response.ok) {
-      throw new Error(`AI service responded with ${response.status}`);
+      const errBody = await response.json().catch(() => ({}));
+      const err = new Error(errBody.detail || `AI service responded with ${response.status}`);
+      err.status = response.status;
+      throw err;
     }
 
     return await response.json();
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      const timeoutErr = new Error('AI service request timed out.');
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    if (!err.status) {
+      err.status = 503;
+      err.message = 'AI service is currently unavailable.';
+    }
+    throw err;
   } finally {
     clearTimeout(timeout);
   }

@@ -22,7 +22,8 @@ def test_analyze_mock(monkeypatch):
     assert len(data["parameters"]) > 0
 
 
-def test_chat_mock():
+def test_chat_mock(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
     res = client.post("/api/v1/chat", json={"message": "What is Hemoglobin?"})
     assert res.status_code == 200
     assert res.json()["is_mock"] is True

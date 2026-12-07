@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Send, Bot, User, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Send, Bot, User, Trash2, RotateCcw, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
-import { Button, Card, Input } from '../components/ui';
+import { Button, Card } from '../components/ui';
 
 const INITIAL_MESSAGE = {
   role: 'assistant',
@@ -17,6 +17,9 @@ export function AssistantPage() {
   const [conversationId, setConversationId] = useState(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [lastFailedMessage, setLastFailedMessage] = useState('');
+  const bottomRef = useRef(null);
 
   useEffect(() => {
     api
@@ -25,23 +28,32 @@ export function AssistantPage() {
       .catch(() => setReports([]));
   }, []);
 
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, sending]);
+
   const handleClear = () => {
     setMessages([INITIAL_MESSAGE]);
     setConversationId(null);
+    setErrorMsg('');
+    setLastFailedMessage('');
   };
 
-  const handleSend = async (e) => {
-    e.preventDefault();
-    if (!input.trim() || sending) return;
+  const sendMessage = async (textToSend, isRetry = false) => {
+    const trimmed = textToSend.trim();
+    if (!trimmed || sending) return;
 
-    const userMsg = { role: 'user', content: input.trim() };
-    setMessages((prev) => [...prev, userMsg]);
-    setInput('');
+    setErrorMsg('');
+    setLastFailedMessage('');
+    if (!isRetry) {
+      setMessages((prev) => [...prev, { role: 'user', content: trimmed }]);
+      setInput('');
+    }
     setSending(true);
 
     try {
       const res = await api.post('/assistant/chat', {
-        message: userMsg.content,
+        message: trimmed,
         reportId: selectedReportId || undefined,
         language,
         conversationId: conversationId || undefined,
@@ -50,13 +62,23 @@ export function AssistantPage() {
         setConversationId(res.data.conversationId);
       }
       setMessages((prev) => [...prev, { role: 'assistant', content: res.data.reply }]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: 'Unable to reach the assistant right now. Please try again later.' },
-      ]);
+    } catch (err) {
+      setErrorMsg(err.message || 'Unable to reach the assistant right now.');
+      setLastFailedMessage(trimmed);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    sendMessage(input);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage(input);
     }
   };
 
@@ -134,22 +156,54 @@ export function AssistantPage() {
                   backgroundColor: m.role === 'user' ? 'var(--color-primary)' : 'var(--color-surface-subtle)',
                   color: m.role === 'user' ? '#fff' : 'var(--color-text-primary)',
                   fontSize: '0.925rem',
+                  whiteSpace: 'pre-wrap',
                 }}
               >
                 {m.content}
               </div>
             </div>
           ))}
+
+          {sending && (
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', color: 'var(--color-text-secondary)', fontSize: '0.875rem' }}>
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-primary)' }} />
+              <span>Thinking...</span>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)', fontSize: '0.875rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+              <span>{errorMsg}</span>
+              {lastFailedMessage && (
+                <Button variant="secondary" size="sm" onClick={() => sendMessage(lastFailedMessage, true)}>
+                  <RotateCcw size={14} /> Retry
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div ref={bottomRef} />
         </div>
 
-        <form onSubmit={handleSend} style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
-          <Input
-            placeholder="Ask about a lab parameter (e.g., What does Hemoglobin measure?)..."
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)', alignItems: 'flex-end' }}>
+          <textarea
+            rows={1}
+            placeholder="Ask about a lab parameter (Enter to send, Shift+Enter for newline)..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            style={{ flex: 1 }}
+            onKeyDown={handleKeyDown}
+            disabled={sending}
+            style={{
+              flex: 1,
+              padding: '0.625rem 0.875rem',
+              fontSize: '0.925rem',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--color-border)',
+              resize: 'none',
+              fontFamily: 'inherit',
+            }}
           />
-          <Button type="submit" disabled={sending}>
+          <Button type="submit" disabled={sending || !input.trim()}>
             <Send size={16} />
             {sending ? 'Sending...' : 'Send'}
           </Button>

@@ -106,15 +106,15 @@ def generate_chat_reply(
         f"Do NOT diagnose or prescribe. User question: '{sanitized}'.{ctx_summary} "
         f"Return JSON with key 'reply' (string)."
     )
-    try:
-        raw = provider._call_gemini_rest(prompt)
-        import json
+    raw = provider._call_gemini_rest(prompt)
+    import json
 
+    try:
         text = raw["candidates"][0]["content"]["parts"][0]["text"]
         parsed = json.loads(text)
-        return parsed.get("reply", MEDICAL_DISCLAIMER), False
-    except Exception:
-        return (
-            "I am currently unable to generate an AI response. " + MEDICAL_DISCLAIMER,
-            False,
-        )
+        reply = parsed.get("reply")
+        if not reply or not isinstance(reply, str):
+            raise GeminiProviderError("Gemini returned an empty reply.", status_code=502)
+        return reply, False
+    except (KeyError, IndexError, json.JSONDecodeError) as exc:
+        raise GeminiProviderError(f"Malformed Gemini chat response: {exc}", status_code=502) from exc
