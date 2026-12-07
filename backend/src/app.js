@@ -3,8 +3,10 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { requestIdMiddleware } from './middleware/requestId.js';
 import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -22,6 +24,7 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.use(requestIdMiddleware);
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -33,6 +36,15 @@ app.use('/api', apiLimiter);
 
 app.get('/api/v1/health', (_req, res) => {
   res.json({ success: true, service: 'nidanLens_AI-backend', status: 'ok' });
+});
+
+app.get('/api/v1/ready', (_req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    service: 'nidanLens_AI-backend',
+    database: dbReady ? 'connected' : 'disconnected',
+  });
 });
 
 app.use('/api/v1/auth', authRoutes);
