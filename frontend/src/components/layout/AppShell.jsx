@@ -23,6 +23,7 @@ const navItems = [
   { to: '/history', label: 'Trends & History', icon: History },
   { to: '/assistant', label: 'AI Assistant', icon: MessageSquare },
   { to: '/profile', label: 'Profile', icon: User },
+  { to: '/pricing', label: 'Plans & Billing', icon: Activity },
   { to: '/settings', label: 'Settings & Privacy', icon: Settings },
 ];
 

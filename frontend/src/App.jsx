@@ -15,6 +15,7 @@ import { AssistantPage } from './pages/AssistantPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AdminPage } from './pages/AdminPage';
+import { PricingPage } from './pages/PricingPage';
 
 export function App() {
   return (
@@ -44,6 +45,7 @@ export function App() {
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
             <Route
               path="/admin"
               element={

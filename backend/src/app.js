@@ -14,6 +14,7 @@ import assistantRoutes from './routes/assistantRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import billingRoutes from './routes/billingRoutes.js';
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/history', historyRoutes);
 app.use('/api/v1/feedback', feedbackRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/billing', billingRoutes);
 
 app.use(errorHandler);
 
