@@ -75,6 +75,14 @@ export function logout(req, res) {
 export function me(req, res) {
   res.json({
     success: true,
-    data: { user: { id: req.user._id, name: req.user.name, email: req.user.email, profile: req.user.profile } },
+    data: {
+      user: {
+        id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        role: req.user.role,
+        profile: req.user.profile,
+      },
+    },
   });
 }

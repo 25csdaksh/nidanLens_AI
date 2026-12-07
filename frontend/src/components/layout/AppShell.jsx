@@ -10,6 +10,7 @@ import {
   LogOut,
   Activity,
   Bell,
+  Shield,
 } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Button } from '../ui';
@@ -59,6 +60,17 @@ export function AppShell() {
               </NavLink>
             );
           })}
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `nl-nav-item ${isActive ? 'nl-nav-item--active' : ''}`
+              }
+            >
+              <Shield size={18} />
+              <span>Admin Console</span>
+            </NavLink>
+          )}
         </nav>
 
         <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>

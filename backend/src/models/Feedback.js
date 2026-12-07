@@ -10,6 +10,8 @@ const feedbackSchema = new mongoose.Schema(
       default: 'worked_well',
     },
     comment: { type: String, required: true, trim: true, maxlength: 1000 },
+    status: { type: String, enum: ['new', 'reviewed'], default: 'new', index: true },
+    internalNote: { type: String, trim: true, maxlength: 500 },
   },
   { timestamps: true }
 );

@@ -16,8 +16,8 @@ export async function requireAuth(req, res, next) {
 
     const decoded = jwt.verify(token, env.jwtSecret);
     const user = await User.findById(decoded.sub).select('-passwordHash');
-    if (!user) {
-      return res.status(401).json({ success: false, message: 'Invalid session' });
+    if (!user || user.isActive === false) {
+      return res.status(401).json({ success: false, message: 'Invalid or disabled session' });
     }
 
     req.user = user;
@@ -25,4 +25,11 @@ export async function requireAuth(req, res, next) {
   } catch {
     return res.status(401).json({ success: false, message: 'Invalid or expired token' });
   }
+}
+
+export function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Administrator access required' });
+  }
+  next();
 }
