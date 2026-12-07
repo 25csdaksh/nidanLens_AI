@@ -11,7 +11,7 @@ function setAuthCookie(res, token) {
   res.cookie('nidan_token', token, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: 'lax',
+    sameSite: env.cookieSecure ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
@@ -68,7 +68,11 @@ export async function login(req, res, next) {
 }
 
 export function logout(req, res) {
-  res.clearCookie('nidan_token');
+  res.clearCookie('nidan_token', {
+    httpOnly: true,
+    secure: env.cookieSecure,
+    sameSite: env.cookieSecure ? 'none' : 'lax',
+  });
   res.json({ success: true, message: 'Logged out' });
 }
 
