@@ -1,0 +1,17 @@
+{
+  "name": "nidanlens-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "nidanLens_AI - AI-Powered Medical Report Intelligence Platform",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:ai": "cd ai-service && uvicorn app.main:app --reload --port 8000",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:frontend": "npm --prefix frontend run test",
+    "test:backend": "npm --prefix backend run test",
+    "test:ai": "cd ai-service && pytest",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "lint:backend": "npm --prefix backend run lint"
+  }
+}

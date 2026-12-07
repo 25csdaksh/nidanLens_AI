@@ -1,0 +1,34 @@
+from fastapi import FastAPI, UploadFile, File
+from app.schemas.report import AnalysisResponse, ChatRequest, ChatResponse
+from app.services.ocr_service import extract_parameters_from_document
+from app.services.ai_service import generate_educational_explanations, generate_chat_reply
+
+app = FastAPI(title="nidanLens_AI OCR & Educational AI Service", version="1.0.0")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "nidanLens_AI-ai-service"}
+
+
+@app.post("/api/v1/analyze", response_model=AnalysisResponse)
+async def analyze_report(file: UploadFile = File(...)):
+    content = await file.read()
+    parameters = extract_parameters_from_document(content, file.filename or "report")
+    explanations, is_mock = generate_educational_explanations(parameters)
+    needs_review = any(p.confidence < 0.8 for p in parameters)
+
+    return AnalysisResponse(
+        parameters=parameters,
+        explanations=explanations,
+        warnings=["Development mock mode active." if is_mock else ""],
+        needs_review=needs_review,
+        confidence=0.92,
+        is_mock=is_mock,
+    )
+
+
+@app.post("/api/v1/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest):
+    reply, is_mock = generate_chat_reply(req.message)
+    return ChatResponse(reply=reply, is_mock=is_mock)

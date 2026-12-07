@@ -1,0 +1,44 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import authRoutes from './routes/authRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import assistantRoutes from './routes/assistantRoutes.js';
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.corsOrigin,
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api', apiLimiter);
+
+app.get('/api/v1/health', (_req, res) => {
+  res.json({ success: true, service: 'nidanLens_AI-backend', status: 'ok' });
+});
+
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/reports', reportRoutes);
+app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/assistant', assistantRoutes);
+
+app.use(errorHandler);
+
+export default app;

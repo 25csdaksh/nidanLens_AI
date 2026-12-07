@@ -1,0 +1,37 @@
+.nl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.nl-field__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.nl-field__input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.925rem;
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nl-field__input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12);
+}
+
+.nl-field__input--error {
+  border-color: var(--color-danger);
+}
+
+.nl-field__error {
+  font-size: 0.8rem;
+  color: var(--color-danger);
+}
