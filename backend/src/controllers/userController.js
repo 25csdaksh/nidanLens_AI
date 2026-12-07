@@ -23,6 +23,26 @@ export async function updateProfile(req, res, next) {
   }
 }
 
+export async function exportUserData(req, res, next) {
+  try {
+    const [reports, conversations] = await Promise.all([
+      MedicalReport.find({ userId: req.user._id }).sort({ createdAt: -1 }),
+      Conversation.find({ userId: req.user._id }).sort({ createdAt: -1 }),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        exportedAt: new Date().toISOString(),
+        user: req.user,
+        reports,
+        conversations,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function deleteAccount(req, res, next) {
   try {
     const reports = await MedicalReport.find({ userId: req.user._id });

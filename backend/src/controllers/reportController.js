@@ -3,6 +3,7 @@ import { Analysis } from '../models/Analysis.js';
 import { savePrivateFile, deletePrivateFile } from '../services/storageService.js';
 import { analyzeReportWithAIService } from '../services/aiClient.js';
 import { validateFileSignature, computeFileHash, sanitizeFilename } from '../utils/fileValidation.js';
+import { compareReportParameters } from '../utils/reportComparison.js';
 
 async function processReportInBackground(reportId, fileBuffer, filename, mimeType, userId) {
   try {
@@ -110,9 +111,11 @@ export async function listReports(req, res, next) {
       ];
     }
 
+    const sortOrder = req.query.sort === 'oldest' ? 1 : -1;
+
     const [reports, total] = await Promise.all([
       MedicalReport.find(query)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: sortOrder })
         .skip((page - 1) * limit)
         .limit(limit),
       MedicalReport.countDocuments(query),
@@ -188,6 +191,53 @@ export async function verifyExtraction(req, res, next) {
     await report.save();
 
     res.json({ success: true, data: { report } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function renameReport(req, res, next) {
+  try {
+    const { title } = req.body;
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Valid title is required' });
+    }
+    const report = await MedicalReport.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      { originalFilename: sanitizeFilename(title.trim()) },
+      { new: true }
+    );
+    if (!report) {
+      return res.status(404).json({ success: false, message: 'Report not found' });
+    }
+    res.json({ success: true, data: { report } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function compareReports(req, res, next) {
+  try {
+    const { reportA, reportB } = req.query;
+    if (!reportA || !reportB) {
+      return res.status(400).json({ success: false, message: 'Both reportA and reportB IDs are required' });
+    }
+    const [docA, docB] = await Promise.all([
+      MedicalReport.findOne({ _id: reportA, userId: req.user._id }),
+      MedicalReport.findOne({ _id: reportB, userId: req.user._id }),
+    ]);
+    if (!docA || !docB) {
+      return res.status(404).json({ success: false, message: 'One or both reports not found' });
+    }
+    const comparison = compareReportParameters(docA.extractedParameters, docB.extractedParameters);
+    res.json({
+      success: true,
+      data: {
+        reportA: { id: docA._id, title: docA.originalFilename, date: docA.reportDate || docA.createdAt },
+        reportB: { id: docB._id, title: docB.originalFilename, date: docB.reportDate || docB.createdAt },
+        comparison,
+      },
+    });
   } catch (err) {
     next(err);
   }

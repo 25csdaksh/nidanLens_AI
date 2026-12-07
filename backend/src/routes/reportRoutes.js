@@ -9,6 +9,8 @@ import {
   getReportStatus,
   getReportAnalysis,
   verifyExtraction,
+  renameReport,
+  compareReports,
   deleteReport,
 } from '../controllers/reportController.js';
 
@@ -31,7 +33,9 @@ router.use(requireAuth);
 
 router.post('/upload', upload.single('report'), uploadReport);
 router.get('/', listReports);
+router.get('/compare', compareReports);
 router.get('/:id', getReport);
+router.patch('/:id', renameReport);
 router.get('/:id/status', getReportStatus);
 router.get('/:id/analysis', getReportAnalysis);
 router.post('/:id/verify-extraction', verifyExtraction);

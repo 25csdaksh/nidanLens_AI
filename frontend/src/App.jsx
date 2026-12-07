@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './features/auth/AuthContext';
 import { AppShell } from './components/layout/AppShell';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { ErrorBoundary } from './components/layout/ErrorBoundary';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages';
 import { DashboardPage } from './pages/DashboardPage';
@@ -15,7 +16,8 @@ import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
   return (
-    <AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
       <BrowserRouter>
         <Routes>
           {/* Public routes */}
@@ -45,7 +47,8 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
-    </AuthProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 
