@@ -1,6 +1,6 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, HTTPException
 from app.schemas.report import AnalysisResponse, ChatRequest, ChatResponse
-from app.services.ocr_service import extract_parameters_from_document
+from app.services.ocr_service import extract_parameters_from_document, OCRExtractionError
 from app.services.ai_service import generate_educational_explanations, generate_chat_reply
 
 app = FastAPI(title="nidanLens_AI OCR & Educational AI Service", version="1.0.0")
@@ -14,21 +14,31 @@ def health():
 @app.post("/api/v1/analyze", response_model=AnalysisResponse)
 async def analyze_report(file: UploadFile = File(...)):
     content = await file.read()
-    parameters = extract_parameters_from_document(content, file.filename or "report")
-    explanations, is_mock = generate_educational_explanations(parameters)
-    needs_review = any(p.confidence < 0.8 for p in parameters)
+    try:
+        parameters, ocr_warnings, ocr_is_mock = extract_parameters_from_document(
+            content, file.filename or "report"
+        )
+    except OCRExtractionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    explanations, ai_is_mock = generate_educational_explanations(parameters)
+    needs_review = (not parameters) or any(p.extractionConfidence < 0.8 for p in parameters)
 
     return AnalysisResponse(
         parameters=parameters,
         explanations=explanations,
-        warnings=["Development mock mode active." if is_mock else ""],
+        warnings=ocr_warnings,
         needs_review=needs_review,
-        confidence=0.92,
-        is_mock=is_mock,
+        confidence=0.92 if parameters else 0.0,
+        is_mock=ocr_is_mock or ai_is_mock,
     )
 
 
+class ChatRequestV3(ChatRequest):
+    language: str = "English"
+
+
 @app.post("/api/v1/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest):
-    reply, is_mock = generate_chat_reply(req.message)
+async def chat(req: ChatRequestV3):
+    reply, is_mock = generate_chat_reply(req.message, language=req.language, context=req.context)
     return ChatResponse(reply=reply, is_mock=is_mock)

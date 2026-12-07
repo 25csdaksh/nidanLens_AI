@@ -1,25 +1,62 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
+import { ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../services/api';
-import { Card, Badge, LoadingState, ErrorState } from '../components/ui';
+import { Button, Card, Badge, LoadingState, ErrorState } from '../components/ui';
 
 export function ReportAnalysisPage() {
   const { id } = useParams();
   const [report, setReport] = useState(null);
   const [analysis, setAnalysis] = useState(null);
+  const [editableParams, setEditableParams] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const fetchDetails = () => {
     Promise.all([api.get(`/reports/${id}`), api.get(`/reports/${id}/analysis`).catch(() => null)])
       .then(([repRes, anaRes]) => {
-        setReport(repRes.data?.report);
+        const rep = repRes.data?.report;
+        setReport(rep);
+        setEditableParams(rep?.extractedParameters || []);
         setAnalysis(anaRes?.data?.analysis || null);
       })
       .catch((err) => setError(err.message || 'Failed to load report'))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchDetails();
   }, [id]);
+
+  useEffect(() => {
+    if (!report || !['queued', 'processing'].includes(report.processingStatus)) return;
+    const timer = setInterval(() => {
+      api.get(`/reports/${id}/status`).then((res) => {
+        if (!['queued', 'processing'].includes(res.data?.status)) {
+          fetchDetails();
+        }
+      });
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [report?.processingStatus, id]);
+
+  const handleValueChange = (idx, newValue) => {
+    setEditableParams((prev) =>
+      prev.map((p, i) => (i === idx ? { ...p, value: newValue, verificationStatus: 'corrected' } : p))
+    );
+  };
+
+  const handleVerifySubmit = async () => {
+    setSaving(true);
+    try {
+      const res = await api.post(`/reports/${id}/verify-extraction`, { parameters: editableParams });
+      setReport(res.data.report);
+      setEditableParams(res.data.report.extractedParameters || []);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (loading) return <LoadingState message="Loading report analysis..." />;
   if (error) return <ErrorState message={error} />;
@@ -46,14 +83,30 @@ export function ReportAnalysisPage() {
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {analysis?.isMock && <Badge variant="info">MOCK ANALYSIS (DEV)</Badge>}
-          <Badge variant={report.processingStatus === 'completed' ? 'success' : 'warning'}>
+          <Badge variant={report.processingStatus === 'completed' ? 'success' : report.processingStatus === 'failed' ? 'danger' : 'warning'}>
             {report.processingStatus}
           </Badge>
         </div>
       </div>
 
-      <Card title="Extracted Parameters">
-        {!report.extractedParameters?.length ? (
+      {['queued', 'processing'].includes(report.processingStatus) && (
+        <Card>
+          <LoadingState message="Extracting and validating parameters..." />
+        </Card>
+      )}
+
+      <Card
+        title="Extracted Parameters"
+        action={
+          editableParams.length > 0 && (
+            <Button size="sm" onClick={handleVerifySubmit} disabled={saving}>
+              <CheckCircle2 size={16} />
+              {saving ? 'Saving...' : 'Verify Extraction'}
+            </Button>
+          )
+        }
+      >
+        {!editableParams.length ? (
           <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>No parameters extracted yet.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -68,10 +121,21 @@ export function ReportAnalysisPage() {
                 </tr>
               </thead>
               <tbody>
-                {report.extractedParameters.map((param, idx) => (
+                {editableParams.map((param, idx) => (
                   <tr key={idx} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                    <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>{param.name}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{param.originalValue}</td>
+                    <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>{param.canonicalName || param.name}</td>
+                    <td style={{ padding: '0.75rem 0.5rem' }}>
+                      <input
+                        value={param.value ?? param.originalValue ?? ''}
+                        onChange={(e) => handleValueChange(idx, e.target.value)}
+                        style={{
+                          width: 90,
+                          padding: '0.25rem 0.45rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--color-border)',
+                        }}
+                      />
+                    </td>
                     <td style={{ padding: '0.75rem 0.5rem' }}>{param.unit || '—'}</td>
                     <td style={{ padding: '0.75rem 0.5rem' }}>{param.referenceRange || 'Not stated'}</td>
                     <td style={{ padding: '0.75rem 0.5rem' }}>

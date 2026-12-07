@@ -1,25 +1,30 @@
 import os
-from typing import List
+from typing import List, Tuple
 from app.schemas.report import ExtractedParameter, EducationalExplanation
+from app.services.gemini_provider import GeminiProvider, GeminiProviderError
+from app.services.safety_engine import detect_unsafe_user_intent, MEDICAL_DISCLAIMER
 
 
-def generate_educational_explanations(parameters: List[ExtractedParameter]) -> tuple[List[EducationalExplanation], bool]:
+def generate_educational_explanations(
+    parameters: List[ExtractedParameter], language: str = "English"
+) -> tuple[List[EducationalExplanation], bool]:
     """
     Generates educational explanations from validated structured parameters.
-    Uses Gemini API when GEMINI_API_KEY is configured; otherwise returns clearly labeled mock output.
+    Uses GeminiProvider when AI_PROVIDER=gemini and GEMINI_API_KEY is set;
+    otherwise uses clearly labeled mock output in development mode.
     """
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    provider_mode = os.getenv("AI_PROVIDER_MODE", "mock").lower()
+    provider_mode = os.getenv("AI_PROVIDER", os.getenv("AI_PROVIDER_MODE", "mock")).lower()
 
-    if not api_key or provider_mode == "mock":
+    if provider_mode == "mock" or not api_key:
         explanations = [
             EducationalExplanation(
-                parameter=p.name,
-                whatItMeasures=f"[MOCK] {p.name} is a standard laboratory biomarker measured in {p.unit or 'standard units'}.",
-                generalMeaning=f"[MOCK] Your reported value is {p.originalValue} {p.unit or ''} (Status: {p.status}). This is educational information only, not a diagnosis.",
+                parameter=p.canonicalName,
+                whatItMeasures=f"[MOCK - {language}] {p.canonicalName} is a standard laboratory biomarker measured in {p.unit or 'standard units'}.",
+                generalMeaning=f"[MOCK - {language}] Your reported value is {p.value} {p.unit or ''} (Status: {p.status}). {MEDICAL_DISCLAIMER}",
                 influencingFactors=["Hydration", "Recent meals", "Time of day", "Medications"],
                 questionsForDoctor=[
-                    f"How does my {p.name} result fit with my overall health history?",
+                    f"How does my {p.canonicalName} result fit with my overall health history?",
                     "Should this test be repeated at my next visit?",
                 ],
             )
@@ -27,24 +32,89 @@ def generate_educational_explanations(parameters: List[ExtractedParameter]) -> t
         ]
         return explanations, True
 
-    # Live Gemini integration point (requires GEMINI_API_KEY)
-    return [], False
+    provider = GeminiProvider()
+    explanations: List[EducationalExplanation] = []
+    for p in parameters:
+        try:
+            res, _meta = provider.explain_parameter(
+                parameter=p.canonicalName,
+                value=p.value,
+                unit=p.unit or "",
+                reference_range=p.referenceRange or "Not stated",
+                language=language,
+            )
+            explanations.append(
+                EducationalExplanation(
+                    parameter=res.parameter,
+                    whatItMeasures=res.what_it_measures,
+                    generalMeaning=res.result_context,
+                    influencingFactors=res.possible_influencing_factors,
+                    questionsForDoctor=res.questions_for_doctor,
+                )
+            )
+        except GeminiProviderError:
+            explanations.append(
+                EducationalExplanation(
+                    parameter=p.canonicalName,
+                    whatItMeasures=f"{p.canonicalName} ({p.unit or 'standard units'}).",
+                    generalMeaning=f"Value: {p.value}. Unable to reach AI explanation service. {MEDICAL_DISCLAIMER}",
+                    influencingFactors=[],
+                    questionsForDoctor=[f"Can you help interpret my {p.canonicalName} result?"],
+                )
+            )
+    return explanations, False
 
 
-def generate_chat_reply(message: str) -> tuple[str, bool]:
+def generate_chat_reply(
+    message: str, language: str = "English", context: dict | None = None
+) -> Tuple[str, bool]:
     """
-    Educational Q&A with prompt-injection guardrails.
+    Educational Q&A with deterministic safety filtering and multilingual support.
     """
+    unsafe, reason = detect_unsafe_user_intent(message)
+    if unsafe:
+        if reason == "injection":
+            return (
+                "I can only provide educational information about laboratory terminology and your verified report parameters. "
+                + MEDICAL_DISCLAIMER,
+                False,
+            )
+        return (
+            "I cannot diagnose medical conditions, prescribe medications, or recommend dosage changes. "
+            "Please consult a qualified healthcare professional for medical advice. "
+            + MEDICAL_DISCLAIMER,
+            False,
+        )
+
     sanitized = message.replace("\n", " ").strip()[:1000]
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    provider_mode = os.getenv("AI_PROVIDER_MODE", "mock").lower()
+    provider_mode = os.getenv("AI_PROVIDER", os.getenv("AI_PROVIDER_MODE", "mock")).lower()
 
-    if not api_key or provider_mode == "mock":
+    if provider_mode == "mock" or not api_key:
         return (
-            f"[MOCK EDUCATIONAL RESPONSE] You asked: '{sanitized}'. "
-            "nidanLens_AI provides educational context about lab parameters only and cannot diagnose conditions or prescribe treatment. "
-            "Please discuss specific results with a qualified healthcare professional.",
+            f"[MOCK EDUCATIONAL RESPONSE - {language}] You asked: '{sanitized}'. "
+            f"{MEDICAL_DISCLAIMER}",
             True,
         )
 
-    return "Live Gemini chat response placeholder.", False
+    provider = GeminiProvider()
+    ctx_summary = ""
+    if context and context.get("parameters"):
+        ctx_summary = f" Verified report parameters: {context['parameters']}."
+    prompt = (
+        f"You are an educational medical report assistant. Respond in {language}. "
+        f"Do NOT diagnose or prescribe. User question: '{sanitized}'.{ctx_summary} "
+        f"Return JSON with key 'reply' (string)."
+    )
+    try:
+        raw = provider._call_gemini_rest(prompt)
+        import json
+
+        text = raw["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text)
+        return parsed.get("reply", MEDICAL_DISCLAIMER), False
+    except Exception:
+        return (
+            "I am currently unable to generate an AI response. " + MEDICAL_DISCLAIMER,
+            False,
+        )

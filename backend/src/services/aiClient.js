@@ -25,7 +25,7 @@ export async function analyzeReportWithAIService(fileBuffer, filename, mimeType)
   }
 }
 
-export async function chatWithAIService(message, context = {}) {
+export async function chatWithAIService(message, context = {}, language = 'English') {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.aiServiceTimeoutMs);
 
@@ -33,7 +33,7 @@ export async function chatWithAIService(message, context = {}) {
     const response = await fetch(`${env.aiServiceUrl}/api/v1/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, context }),
+      body: JSON.stringify({ message, context, language }),
       signal: controller.signal,
     });
 

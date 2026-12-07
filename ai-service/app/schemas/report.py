@@ -3,20 +3,22 @@ from pydantic import BaseModel, Field
 
 
 class ExtractedParameter(BaseModel):
-    name: str
-    originalValue: str
+    canonicalName: str
+    originalName: str
+    value: str
     numericValue: Optional[float] = None
     unit: Optional[str] = None
     referenceRange: Optional[str] = None
     referenceRangeSource: str = "laboratory_report"
+    sourceText: Optional[str] = None
     status: Literal[
         "Within stated range",
         "Below stated range",
         "Above stated range",
         "Not assessable",
     ] = "Not assessable"
-    confidence: float = Field(ge=0.0, le=1.0, default=0.0)
-    userVerified: bool = False
+    extractionConfidence: float = Field(ge=0.0, le=1.0, default=0.0)
+    verificationStatus: Literal["pending", "verified", "corrected", "flagged"] = "pending"
 
 
 class EducationalExplanation(BaseModel):
@@ -33,7 +35,7 @@ class AnalysisResponse(BaseModel):
     warnings: List[str] = []
     needs_review: bool = False
     confidence: float = Field(ge=0.0, le=1.0, default=0.85)
-    is_mock: bool = True
+    is_mock: bool = False
 
 
 class ChatRequest(BaseModel):

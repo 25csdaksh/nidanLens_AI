@@ -1,17 +1,34 @@
-import { useState } from 'react';
-import { Send, Bot, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Send, Bot, User, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import { Button, Card, Input } from '../components/ui';
 
+const INITIAL_MESSAGE = {
+  role: 'assistant',
+  content:
+    'Hello! I am the nidanLens_AI educational assistant. Select a report for context or ask me about lab terminology in English, Gujarati, or Hindi.',
+};
+
 export function AssistantPage() {
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content: 'Hello! I am the nidanLens_AI educational assistant. Ask me about lab terminology, what specific tests measure, or questions to prepare for your doctor.',
-    },
-  ]);
+  const [messages, setMessages] = useState([INITIAL_MESSAGE]);
+  const [reports, setReports] = useState([]);
+  const [selectedReportId, setSelectedReportId] = useState('');
+  const [language, setLanguage] = useState('English');
+  const [conversationId, setConversationId] = useState(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    api
+      .get('/reports?limit=20')
+      .then((res) => setReports(res.data?.reports || []))
+      .catch(() => setReports([]));
+  }, []);
+
+  const handleClear = () => {
+    setMessages([INITIAL_MESSAGE]);
+    setConversationId(null);
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -23,7 +40,15 @@ export function AssistantPage() {
     setSending(true);
 
     try {
-      const res = await api.post('/assistant/chat', { message: userMsg.content });
+      const res = await api.post('/assistant/chat', {
+        message: userMsg.content,
+        reportId: selectedReportId || undefined,
+        language,
+        conversationId: conversationId || undefined,
+      });
+      if (res.data?.conversationId) {
+        setConversationId(res.data.conversationId);
+      }
       setMessages((prev) => [...prev, { role: 'assistant', content: res.data.reply }]);
     } catch {
       setMessages((prev) => [
@@ -36,12 +61,42 @@ export function AssistantPage() {
   };
 
   return (
-    <div style={{ maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div>
-        <h1 style={{ fontSize: '1.65rem' }}>Educational AI Assistant</h1>
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
-          Educational explanations only — not a substitute for professional medical advice.
-        </p>
+    <div style={{ maxWidth: 860, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div>
+          <h1 style={{ fontSize: '1.65rem' }}>Educational AI Assistant</h1>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+            Educational explanations only — not a substitute for professional medical advice.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Select report context"
+            value={selectedReportId}
+            onChange={(e) => setSelectedReportId(e.target.value)}
+            style={{ padding: '0.45rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)', fontSize: '0.85rem' }}
+          >
+            <option value="">General Questions (No Report)</option>
+            {reports.map((r) => (
+              <option key={r._id} value={r._id}>
+                {r.originalFilename}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Select language"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            style={{ padding: '0.45rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)', fontSize: '0.85rem' }}
+          >
+            <option value="English">English</option>
+            <option value="Gujarati">Gujarati</option>
+            <option value="Hindi">Hindi</option>
+          </select>
+          <Button variant="ghost" size="sm" onClick={handleClear}>
+            <Trash2 size={15} /> Clear
+          </Button>
+        </div>
       </div>
 
       <Card style={{ display: 'flex', flexDirection: 'column', height: '65vh' }}>
@@ -89,14 +144,14 @@ export function AssistantPage() {
 
         <form onSubmit={handleSend} style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
           <Input
-            placeholder="Ask about a lab parameter (e.g., What does Hemoglobin A1c measure?)..."
+            placeholder="Ask about a lab parameter (e.g., What does Hemoglobin measure?)..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             style={{ flex: 1 }}
           />
           <Button type="submit" disabled={sending}>
             <Send size={16} />
-            Send
+            {sending ? 'Sending...' : 'Send'}
           </Button>
         </form>
       </Card>

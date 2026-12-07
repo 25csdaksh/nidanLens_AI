@@ -6,7 +6,9 @@ import {
   uploadReport,
   listReports,
   getReport,
+  getReportStatus,
   getReportAnalysis,
+  verifyExtraction,
   deleteReport,
 } from '../controllers/reportController.js';
 
@@ -30,7 +32,9 @@ router.use(requireAuth);
 router.post('/upload', upload.single('report'), uploadReport);
 router.get('/', listReports);
 router.get('/:id', getReport);
+router.get('/:id/status', getReportStatus);
 router.get('/:id/analysis', getReportAnalysis);
+router.post('/:id/verify-extraction', verifyExtraction);
 router.delete('/:id', deleteReport);
 
 export default router;

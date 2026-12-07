@@ -9,6 +9,7 @@ import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import assistantRoutes from './routes/assistantRoutes.js';
+import historyRoutes from './routes/historyRoutes.js';
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/assistant', assistantRoutes);
+app.use('/api/v1/history', historyRoutes);
 
 app.use(errorHandler);
 

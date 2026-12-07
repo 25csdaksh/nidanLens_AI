@@ -10,7 +10,8 @@ def test_health():
     assert res.json()["status"] == "ok"
 
 
-def test_analyze_mock():
+def test_analyze_mock(monkeypatch):
+    monkeypatch.setenv("OCR_ENGINE", "mock")
     res = client.post(
         "/api/v1/analyze",
         files={"file": ("sample.pdf", b"%PDF-1.4 mock content", "application/pdf")},
