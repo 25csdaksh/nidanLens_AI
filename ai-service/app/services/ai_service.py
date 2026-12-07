@@ -100,10 +100,19 @@ def generate_chat_reply(
     provider = GeminiProvider()
     ctx_summary = ""
     if context and context.get("parameters"):
-        ctx_summary = f" Verified report parameters: {context['parameters']}."
+        ctx_summary += f"\nVerified report parameters: {context['parameters']}."
+    if context and context.get("history"):
+        recent = "\n".join(
+            f"{m.get('role', 'user')}: {str(m.get('content', ''))[:300]}"
+            for m in context["history"][-6:]
+        )
+        ctx_summary += f"\nRecent conversation:\n{recent}"
+
     prompt = (
         f"You are an educational medical report assistant. Respond in {language}. "
-        f"Do NOT diagnose or prescribe. User question: '{sanitized}'.{ctx_summary} "
+        f"Be concise, clear, and structured. Do NOT diagnose diseases or prescribe medications. "
+        f"Use recent conversation context to resolve pronouns like 'it'.{ctx_summary}\n"
+        f"User question: '{sanitized}'\n"
         f"Return JSON with key 'reply' (string)."
     )
     raw = provider._call_gemini_rest(prompt)

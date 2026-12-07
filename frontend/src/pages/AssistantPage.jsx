@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, Bot, User, Trash2, RotateCcw, Loader2 } from 'lucide-react';
+import { Send, Bot, User, Trash2, RotateCcw, Loader2, Copy, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { Button, Card } from '../components/ui';
+
+const SUGGESTED_PROMPTS = [
+  'What is hemoglobin? Explain in simple language.',
+  'What does a lipid panel generally measure?',
+  'What questions should I ask my doctor about my report?',
+];
 
 const INITIAL_MESSAGE = {
   role: 'assistant',
@@ -19,6 +25,7 @@ export function AssistantPage() {
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [lastFailedMessage, setLastFailedMessage] = useState('');
+  const [copiedIdx, setCopiedIdx] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -33,10 +40,17 @@ export function AssistantPage() {
   }, [messages, sending]);
 
   const handleClear = () => {
+    if (messages.length > 1 && !window.confirm('Clear this conversation?')) return;
     setMessages([INITIAL_MESSAGE]);
     setConversationId(null);
     setErrorMsg('');
     setLastFailedMessage('');
+  };
+
+  const handleCopy = async (text, idx) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 2000);
   };
 
   const sendMessage = async (textToSend, isRetry = false) => {
@@ -160,6 +174,19 @@ export function AssistantPage() {
                 }}
               >
                 {m.content}
+                {m.role === 'assistant' && idx > 0 && (
+                  <div style={{ marginTop: '0.4rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(m.content, idx)}
+                      aria-label="Copy response"
+                      style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                    >
+                      {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
+                      {copiedIdx === idx ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -179,6 +206,16 @@ export function AssistantPage() {
                   <RotateCcw size={14} /> Retry
                 </Button>
               )}
+            </div>
+          )}
+
+          {messages.length === 1 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+              {SUGGESTED_PROMPTS.map((prompt) => (
+                <Button key={prompt} variant="secondary" size="sm" onClick={() => sendMessage(prompt)}>
+                  {prompt}
+                </Button>
+              ))}
             </div>
           )}
 

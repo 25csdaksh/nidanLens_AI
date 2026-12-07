@@ -29,7 +29,7 @@ class GeminiProvider:
 
     def __init__(self):
         self.api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        self.model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
+        self.model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
         self.timeout = float(os.getenv("GEMINI_TIMEOUT_SEC", "20"))
         self.max_retries = 2
 
@@ -51,6 +51,8 @@ class GeminiProvider:
                     resp = client.post(url, headers=headers, json=payload)
                 if resp.status_code == 429:
                     raise GeminiProviderError("Gemini API rate limit exceeded.", status_code=429)
+                if resp.status_code == 503:
+                    raise GeminiProviderError("Gemini API temporarily unavailable.", status_code=503)
                 if resp.status_code in (401, 403):
                     raise GeminiProviderError("Invalid Gemini API credentials.", status_code=401)
                 if resp.status_code >= 400:
@@ -63,7 +65,7 @@ class GeminiProvider:
                     continue
                 raise GeminiProviderError(f"Gemini request failed: {exc}", status_code=504) from exc
             except GeminiProviderError as exc:
-                if exc.status_code == 429 and attempt < self.max_retries:
+                if exc.status_code in (429, 503) and attempt < self.max_retries:
                     time.sleep(0.5 * (2**attempt))
                     continue
                 raise
