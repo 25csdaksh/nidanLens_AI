@@ -49,14 +49,21 @@ export function LandingPage() {
 
       <main>
         {/* Hero */}
-        <section style={{ padding: '5rem 0 4rem', backgroundColor: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}>
-          <div className="container" style={{ maxWidth: 860, textAlign: 'center' }}>
+        <section
+          style={{
+            padding: '5rem 0 4.5rem',
+            background:
+              'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.09), transparent 65%), var(--color-surface)',
+            borderBottom: '1px solid var(--color-border)',
+          }}
+        >
+          <div className="container" style={{ maxWidth: 920, textAlign: 'center' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 0.9rem', borderRadius: '9999px', backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary-dark)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.5rem' }}>
               <ShieldCheck size={16} />
               <span>Private, Educational Medical Report Intelligence</span>
             </div>
 
-            <h1 style={{ fontSize: 'clamp(2.25rem, 5vw, 3.25rem)', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: '1.25rem' }}>
+            <h1 style={{ fontSize: 'clamp(2.25rem, 5vw, 3.35rem)', fontWeight: 700, letterSpacing: '-0.025em', marginBottom: '1.25rem' }}>
               Understand Your Reports. <br />
               <span style={{ color: 'var(--color-primary)' }}>See Your Health Clearly.</span>
             </h1>
@@ -65,7 +72,7 @@ export function LandingPage() {
               Upload your lab reports in PDF, JPG, or PNG. nidanLens_AI extracts parameters, highlights values outside your lab&apos;s stated reference range, and provides clear educational explanations.
             </p>
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '3rem' }}>
               <Link to="/register">
                 <Button size="lg">
                   Start Analyzing Reports <ArrowRight size={18} />
@@ -76,6 +83,42 @@ export function LandingPage() {
                   Sign In to Workspace
                 </Button>
               </Link>
+            </div>
+
+            {/* Product Preview Card */}
+            <div
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-lg)',
+                boxShadow: 'var(--shadow-lg)',
+                padding: '1.25rem 1.5rem',
+                textAlign: 'left',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>Complete Blood Count &amp; Metabolic Panel</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '9999px', backgroundColor: 'var(--color-info-bg)', color: 'var(--color-info)' }}>
+                  SAMPLE PREVIEW
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
+                <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-bg)' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Hemoglobin</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0.2rem 0' }}>14.2 <span style={{ fontSize: '0.8rem', fontWeight: 400 }}>g/dL</span></div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-success)' }}>Within stated range (13.5–17.5)</span>
+                </div>
+                <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-bg)' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Fasting Glucose</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0.2rem 0' }}>104 <span style={{ fontSize: '0.8rem', fontWeight: 400 }}>mg/dL</span></div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-warning)' }}>Above stated range (70–99)</span>
+                </div>
+                <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-bg)' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>TSH</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0.2rem 0' }}>2.1 <span style={{ fontSize: '0.8rem', fontWeight: 400 }}>mIU/L</span></div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-success)' }}>Within stated range (0.4–4.0)</span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
