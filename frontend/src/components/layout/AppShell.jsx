@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -11,6 +12,8 @@ import {
   Activity,
   Bell,
   Shield,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Button } from '../ui';
@@ -30,6 +33,7 @@ const navItems = [
 export function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -38,10 +42,24 @@ export function AppShell() {
 
   return (
     <div className="nl-shell">
-      <aside className="nl-sidebar">
-        <div className="nl-sidebar__brand">
-          <Activity size={24} color="var(--color-primary)" />
-          <span>nidanLens_AI</span>
+      <div
+        className={`nl-backdrop ${mobileOpen ? 'nl-backdrop--open' : ''}`}
+        onClick={() => setMobileOpen(false)}
+      />
+      <aside className={`nl-sidebar ${mobileOpen ? 'nl-sidebar--open' : ''}`}>
+        <div className="nl-sidebar__brand" style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <Activity size={24} color="var(--color-primary)" />
+            <span>nidanLens_AI</span>
+          </div>
+          <button
+            type="button"
+            className="nl-mobile-menu-btn"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={18} />
+          </button>
         </div>
 
         <nav className="nl-sidebar__nav">
@@ -52,6 +70,7 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 end={item.to === '/reports'}
+                onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   `nl-nav-item ${isActive ? 'nl-nav-item--active' : ''}`
                 }
@@ -84,8 +103,18 @@ export function AppShell() {
 
       <div className="nl-shell__main">
         <header className="nl-topbar">
-          <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
-            Educational health intelligence — not a medical diagnosis tool
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <button
+              type="button"
+              className="nl-mobile-menu-btn"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={20} />
+            </button>
+            <span className="nl-topbar__notice" style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
+              Educational health intelligence — not a medical diagnosis tool
+            </span>
           </div>
           <div className="nl-topbar__right">
             <button
