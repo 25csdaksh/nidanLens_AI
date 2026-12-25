@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { Button } from '../ui';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import './AppShell.css';
 
 const navItems = [
@@ -117,6 +118,7 @@ export function AppShell() {
             </span>
           </div>
           <div className="nl-topbar__right">
+            <ThemeToggle />
             <button
               aria-label="Notifications"
               style={{

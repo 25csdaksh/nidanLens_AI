@@ -11,6 +11,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { Button, Card } from '../components/ui';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 const FAQS = [
   {
@@ -37,6 +38,7 @@ export function LandingPage() {
             <span>nidanLens_AI</span>
           </div>
           <nav style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <ThemeToggle />
             <Link to="/login">
               <Button variant="ghost">Sign In</Button>
             </Link>
