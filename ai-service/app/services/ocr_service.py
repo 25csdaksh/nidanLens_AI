@@ -2,7 +2,7 @@ import io
 import os
 import re
 from typing import List, Tuple
-from PIL import Image
+from PIL import Image, ImageOps
 import pytesseract
 from pypdf import PdfReader
 from app.schemas.report import ExtractedParameter
@@ -14,35 +14,71 @@ class OCRExtractionError(Exception):
 
 CANONICAL_MAP = {
     "hemoglobin": "Hemoglobin",
+    "hemoglobin (hb)": "Hemoglobin",
     "hb": "Hemoglobin",
     "hgb": "Hemoglobin",
     "fasting glucose": "Fasting Glucose",
     "glucose fasting": "Fasting Glucose",
+    "total leukocyte count (tlc)": "White Blood Cell Count (TLC)",
     "wbc": "White Blood Cell Count",
+    "red blood cell count (rbc)": "Red Blood Cell Count (RBC)",
     "rbc": "Red Blood Cell Count",
+    "platelet count": "Platelet Count",
     "platelets": "Platelet Count",
+    "total cholesterol": "Total Cholesterol",
+    "triglycerides": "Triglycerides",
+    "hdl cholesterol": "HDL Cholesterol",
+    "ldl cholesterol (calculated)": "LDL Cholesterol",
     "tsh": "Thyroid Stimulating Hormone (TSH)",
     "hba1c": "Hemoglobin A1c",
 }
 
 LINE_PATTERN = re.compile(
-    r"^(?P<name>[A-Za-z0-9\s\(\)\-]+?)\s*[:\-]?\s+(?P<value>\d+(?:\.\d+)?)\s*(?P<unit>[a-zA-Z/%µ]+)?(?:\s*\(?(?:Ref(?:erence)?\s*[:\-]?\s*)?(?P<low>\d+(?:\.\d+)?)\s*[-–]\s*(?P<high>\d+(?:\.\d+)?)\)?)?$",
+    r"^(?P<name>[A-Za-z0-9\s\(\)\/\-]+?)\s*[:\-]?\s+(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?:[↑↓])?\s*(?P<unit>[a-zA-Z/%µ]+)?(?:\s*\(?(?:Ref(?:erence)?\s*[:\-]?\s*)?(?:(?P<low>\d[\d,]*(?:\.\d+)?)\s*[-–]\s*(?P<high>\d[\d,]*(?:\.\d+)?)|(?P<op>[<>]=?)\s*(?P<bound>\d[\d,]*(?:\.\d+)?))\)?)?$",
     re.IGNORECASE,
 )
 
 
-def _classify_status(numeric_val: float | None, low_str: str | None, high_str: str | None) -> str:
-    if numeric_val is None or not low_str or not high_str:
-        return "Not assessable"
+def _to_float(val: str | None) -> float | None:
+    if not val:
+        return None
     try:
-        low, high = float(low_str), float(high_str)
-        if numeric_val < low:
-            return "Below stated range"
-        if numeric_val > high:
-            return "Above stated range"
-        return "Within stated range"
+        return float(val.replace(",", ""))
     except ValueError:
+        return None
+
+
+def _classify_status(
+    numeric_val: float | None,
+    low_str: str | None,
+    high_str: str | None,
+    op: str | None = None,
+    bound_str: str | None = None,
+) -> str:
+    if numeric_val is None:
         return "Not assessable"
+    if op and bound_str:
+        bound = _to_float(bound_str)
+        if bound is None:
+            return "Not assessable"
+        if op == "<" and numeric_val >= bound:
+            return "Above stated range"
+        if op == "<" and numeric_val < bound:
+            return "Within stated range"
+        if op == ">" and numeric_val <= bound:
+            return "Below stated range"
+        if op == ">" and numeric_val > bound:
+            return "Within stated range"
+    if not low_str or not high_str:
+        return "Not assessable"
+    low, high = _to_float(low_str), _to_float(high_str)
+    if low is None or high is None:
+        return "Not assessable"
+    if numeric_val < low:
+        return "Below stated range"
+    if numeric_val > high:
+        return "Above stated range"
+    return "Within stated range"
 
 
 def parse_structured_parameters(text: str) -> List[ExtractedParameter]:
@@ -61,14 +97,19 @@ def parse_structured_parameters(text: str) -> List[ExtractedParameter]:
         unit = match.group("unit")
         low_str = match.group("low")
         high_str = match.group("high")
+        op = match.group("op")
+        bound_str = match.group("bound")
 
-        try:
-            num_val = float(val_str)
-        except ValueError:
-            num_val = None
+        num_val = _to_float(val_str)
 
-        ref_range = f"{low_str} - {high_str}" if low_str and high_str else None
-        status = _classify_status(num_val, low_str, high_str)
+        if low_str and high_str:
+            ref_range = f"{low_str} - {high_str}"
+        elif op and bound_str:
+            ref_range = f"{op} {bound_str}"
+        else:
+            ref_range = None
+
+        status = _classify_status(num_val, low_str, high_str, op, bound_str)
         confidence = 0.9 if (num_val is not None and ref_range) else 0.72
         verification = "pending" if confidence >= 0.8 else "flagged"
 
@@ -146,6 +187,8 @@ def extract_parameters_from_document(
     elif lower_name.endswith((".png", ".jpg", ".jpeg")):
         try:
             img = Image.open(io.BytesIO(file_bytes))
+            img = ImageOps.grayscale(img)
+            img = ImageOps.autocontrast(img)
             text = pytesseract.image_to_string(img)
         except Exception as exc:
             warnings.append(f"Image OCR failed: {exc}")
