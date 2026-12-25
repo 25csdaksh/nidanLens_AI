@@ -5,12 +5,12 @@ export const PLANS = {
     monthlyPriceInr: 0,
     isBetaProposedPrice: true,
     limits: {
-      monthlyReports: Number(process.env.FREE_MONTHLY_REPORTS || 5),
-      monthlyAiChats: Number(process.env.FREE_MONTHLY_CHATS || 20),
+      monthlyReports: Number(process.env.FREE_MONTHLY_REPORTS || 100),
+      monthlyAiChats: Number(process.env.FREE_MONTHLY_CHATS || 500),
     },
     features: [
-      'Up to 5 report analyses per month',
-      'Up to 20 AI assistant questions per month',
+      'Up to 100 report analyses per month (Beta)',
+      'Up to 500 AI assistant questions per month',
       'Basic report history',
       'Private document storage',
     ],
