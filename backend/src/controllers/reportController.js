@@ -6,11 +6,15 @@ import { checkAndIncrementUsage } from '../services/billingService.js';
 import { validateFileSignature, computeFileHash, sanitizeFilename } from '../utils/fileValidation.js';
 import { compareReportParameters } from '../utils/reportComparison.js';
 
-async function processReportInBackground(reportId, fileBuffer, filename, mimeType, userId) {
+async function processReportInBackground(reportId, fileBuffer, filename, mimeType, userId, requestId = 'bg') {
+  const startMs = Date.now();
   try {
     await MedicalReport.findByIdAndUpdate(reportId, { processingStatus: 'processing' });
+    console.log(JSON.stringify({ level: 'info', event: 'report.processing_started', requestId, reportId }));
 
+    const aiStart = Date.now();
     const aiResult = await analyzeReportWithAIService(fileBuffer, filename, mimeType);
+    const aiDurationMs = Date.now() - aiStart;
     const parameters = aiResult.parameters || [];
     const status = aiResult.needs_review ? 'needs_review' : 'completed';
 
@@ -32,7 +36,31 @@ async function processReportInBackground(reportId, fileBuffer, filename, mimeTyp
       },
       { upsert: true, new: true }
     );
+
+    console.log(
+      JSON.stringify({
+        level: 'info',
+        event: 'report.processing_completed',
+        requestId,
+        reportId,
+        status,
+        parameterCount: parameters.length,
+        aiDurationMs,
+        totalDurationMs: Date.now() - startMs,
+      })
+    );
   } catch (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'report.processing_failed',
+        requestId,
+        reportId,
+        status: err.status || 500,
+        error: err.message,
+        totalDurationMs: Date.now() - startMs,
+      })
+    );
     await MedicalReport.findByIdAndUpdate(reportId, {
       processingStatus: 'failed',
       extractionWarnings: [err.message || 'Processing failed; please retry or review manually.'],
@@ -87,7 +115,7 @@ export async function uploadReport(req, res, next) {
 
     // Trigger asynchronous processing without blocking the upload response
     setImmediate(() => {
-      processReportInBackground(report._id, req.file.buffer, safeName, req.file.mimetype, req.user._id);
+      processReportInBackground(report._id, req.file.buffer, safeName, req.file.mimetype, req.user._id, req.requestId);
     });
 
     const sanitizedReport = report.toObject();
@@ -282,7 +310,7 @@ export async function retryReportProcessing(req, res, next) {
     await report.save();
 
     setImmediate(() => {
-      processReportInBackground(report._id, buffer, report.originalFilename, report.mimeType, req.user._id);
+      processReportInBackground(report._id, buffer, report.originalFilename, report.mimeType, req.user._id, req.requestId);
     });
 
     res.json({ success: true, data: { status: 'queued' } });

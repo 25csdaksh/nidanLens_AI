@@ -79,9 +79,12 @@ class GeminiProvider:
                     }
                 }
             )
+        gen_config: Dict[str, Any] = {"responseMimeType": "application/json", "temperature": 0.1}
+        if self.model.startswith("gemini-2.5"):
+            gen_config["thinkingConfig"] = {"thinkingBudget": 0}
         payload = {
             "contents": [{"parts": parts}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+            "generationConfig": gen_config,
         }
 
         last_err: Optional[Exception] = None
