@@ -190,7 +190,14 @@ export function ReportAnalysisPage() {
               <tbody>
                 {editableParams.map((param, idx) => (
                   <tr key={idx} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                    <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>{param.canonicalName || param.name}</td>
+                    <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>
+                      <div>{param.canonicalName || param.name}</div>
+                      {param.sourceText && (
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
+                          {param.sourceText}
+                        </div>
+                      )}
+                    </td>
                     <td style={{ padding: '0.75rem 0.5rem' }}>
                       <input
                         value={param.value ?? param.originalValue ?? ''}

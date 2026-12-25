@@ -4,7 +4,7 @@ import { UploadCloud, FileText, X, CheckCircle2, AlertCircle } from 'lucide-reac
 import { Button, Card, Badge } from '../components/ui';
 import { API_BASE } from '../services/api';
 
-const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
 
 export function UploadReportPage() {

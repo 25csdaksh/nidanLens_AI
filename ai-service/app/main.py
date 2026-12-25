@@ -7,7 +7,12 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 load_dotenv()
 
 from app.schemas.report import AnalysisResponse, ChatRequest, ChatResponse, ExtractedParameter
-from app.services.ocr_service import extract_parameters_from_document, OCRExtractionError, is_non_clinical_metadata
+from app.services.ocr_service import (
+    extract_parameters_from_document,
+    OCRExtractionError,
+    is_non_clinical_metadata,
+    _to_float,
+)
 from app.services.ai_service import generate_educational_explanations, generate_chat_reply
 from app.services.gemini_provider import GeminiProvider, GeminiProviderError
 
@@ -42,6 +47,7 @@ async def analyze_report(file: UploadFile = File(...)):
     if provider_mode == "gemini" and api_key and ocr_engine != "mock" and mime_type in (
         "image/png",
         "image/jpeg",
+        "image/webp",
         "application/pdf",
     ):
         try:
@@ -49,7 +55,11 @@ async def analyze_report(file: UploadFile = File(...)):
             for item in vision_res.parameters:
                 if is_non_clinical_metadata(item.parameter_name) or is_non_clinical_metadata(item.canonical_name):
                     continue
-                num_val = float(item.value) if isinstance(item.value, (int, float)) else None
+                num_val = (
+                    float(item.value)
+                    if isinstance(item.value, (int, float))
+                    else _to_float(str(item.value)) if item.value is not None else None
+                )
                 parameters.append(
                     ExtractedParameter(
                         canonicalName=item.canonical_name,

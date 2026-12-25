@@ -15,7 +15,7 @@ import {
   deleteReport,
 } from '../controllers/reportController.js';
 
-const ALLOWED_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
+const ALLOWED_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 
 const upload = multer({
   storage: multer.memoryStorage(),

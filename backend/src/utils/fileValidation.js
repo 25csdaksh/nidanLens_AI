@@ -4,6 +4,7 @@ const MAGIC_BYTES = {
   'application/pdf': [0x25, 0x50, 0x44, 0x46], // %PDF
   'image/png': [0x89, 0x50, 0x4e, 0x47], // .PNG
   'image/jpeg': [0xff, 0xd8, 0xff], // JPEG
+  'image/webp': [0x52, 0x49, 0x46, 0x46], // RIFF
 };
 
 export function validateFileSignature(buffer, mimeType) {
