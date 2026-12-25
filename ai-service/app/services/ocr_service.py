@@ -2,6 +2,8 @@ import io
 import os
 import re
 from typing import List, Tuple
+from PIL import Image
+import pytesseract
 from pypdf import PdfReader
 from app.schemas.report import ExtractedParameter
 
@@ -136,12 +138,19 @@ def extract_parameters_from_document(
 
     warnings: List[str] = []
     text = ""
-    if filename.lower().endswith(".pdf"):
+    lower_name = filename.lower()
+    if lower_name.endswith(".pdf"):
         text = extract_text_from_pdf(file_bytes)
         if not text:
             warnings.append("PDF contains no embedded text; scanned PDF OCR requires Tesseract & Poppler.")
+    elif lower_name.endswith((".png", ".jpg", ".jpeg")):
+        try:
+            img = Image.open(io.BytesIO(file_bytes))
+            text = pytesseract.image_to_string(img)
+        except Exception as exc:
+            warnings.append(f"Image OCR failed: {exc}")
     else:
-        warnings.append("Image OCR requires Tesseract binary configured in PATH.")
+        warnings.append("Unsupported file format for OCR.")
 
     params = parse_structured_parameters(text) if text else []
     if not params:
