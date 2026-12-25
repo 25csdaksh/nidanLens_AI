@@ -49,6 +49,8 @@ NON_CLINICAL_KEYWORDS = {
 
 def is_non_clinical_metadata(name: str) -> bool:
     lowered = name.strip().lower()
+    if sum(1 for c in lowered if c.isalpha()) < 2:
+        return True
     if any(kw in lowered for kw in NON_CLINICAL_KEYWORDS):
         return True
     if re.search(r"\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b", lowered):
@@ -78,7 +80,7 @@ CANONICAL_MAP = {
 }
 
 LINE_PATTERN = re.compile(
-    r"^(?P<name>[A-Za-z0-9\s\(\)\/\.\-]+?)\s*[:\-]?\s+(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?:[↑↓])?\s*(?P<unit>[a-zA-Z/%µ]+)?(?:\s*\(?(?:Ref(?:erence)?\s*[:\-]?\s*)?(?:(?P<low>\d[\d,]*(?:\.\d+)?)\s*[-–]\s*(?P<high>\d[\d,]*(?:\.\d+)?)|(?P<op>[<>]=?)\s*(?P<bound>\d[\d,]*(?:\.\d+)?))\)?)?$",
+    r"^(?P<name>[A-Za-z][A-Za-z0-9\s\(\)\/\.\-]+?)\s*[:\-]?\s+(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?:[↑↓])?\s*(?P<unit>[a-zA-Z/%µ]+)?(?:\s*\(?(?:Ref(?:erence)?\s*[:\-]?\s*)?(?:(?P<low>\d[\d,]*(?:\.\d+)?)\s*[-–]\s*(?P<high>\d[\d,]*(?:\.\d+)?)|(?P<op>[<>]=?)\s*(?P<bound>\d[\d,]*(?:\.\d+)?))\)?)?$",
     re.IGNORECASE,
 )
 

@@ -63,3 +63,10 @@ def test_rejects_dates_and_extracts_14_synthetic_parameters():
     trig = next(p for p in params if p.canonicalName == "Triglycerides")
     assert trig.numericValue == 162.0
     assert trig.status == "Above stated range"
+
+
+def test_rejects_numeric_reference_lines_as_parameter_names():
+    noisy_ocr = "12.0 - 15.5\n3.8 5.2\nHemoglobin 14.2 g/dL 13.0 - 17.0"
+    params = parse_structured_parameters(noisy_ocr)
+    assert len(params) == 1
+    assert params[0].canonicalName == "Hemoglobin"

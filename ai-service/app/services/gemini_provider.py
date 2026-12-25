@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import random
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
@@ -60,7 +61,7 @@ class GeminiProvider:
         self.api_key = os.getenv("GEMINI_API_KEY", "").strip()
         self.model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
         self.timeout = float(os.getenv("GEMINI_REQUEST_TIMEOUT_SECONDS", os.getenv("GEMINI_TIMEOUT_SEC", "45")))
-        self.max_retries = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
+        self.max_retries = int(os.getenv("GEMINI_MAX_RETRIES", "3"))
 
     def _call_gemini_rest(self, prompt: str, inline_file: Optional[Tuple[bytes, str]] = None) -> Dict[str, Any]:
         if not self.api_key:
@@ -93,23 +94,27 @@ class GeminiProvider:
                 with httpx.Client(timeout=self.timeout) as client:
                     resp = client.post(url, headers=headers, json=payload)
                 if resp.status_code == 429:
-                    raise GeminiProviderError("Gemini API rate limit exceeded.", status_code=429)
+                    retry_after = resp.headers.get("Retry-After")
+                    err = GeminiProviderError("Gemini API rate limit exceeded (HTTP 429).", status_code=429)
+                    err.retry_after = float(retry_after) if retry_after and retry_after.isdigit() else None
+                    raise err
                 if resp.status_code == 503:
-                    raise GeminiProviderError("Gemini API temporarily unavailable.", status_code=503)
+                    raise GeminiProviderError("Gemini API temporarily unavailable (HTTP 503).", status_code=503)
                 if resp.status_code in (401, 403):
-                    raise GeminiProviderError("Invalid Gemini API credentials.", status_code=401)
+                    raise GeminiProviderError(f"Invalid Gemini API credentials (HTTP {resp.status_code}).", status_code=401)
                 if resp.status_code >= 400:
-                    raise GeminiProviderError(f"Gemini API error ({resp.status_code}).", status_code=502)
+                    raise GeminiProviderError(f"Gemini API error (HTTP {resp.status_code}).", status_code=502)
                 return resp.json()
             except (httpx.TimeoutException, httpx.RequestError) as exc:
                 last_err = exc
                 if attempt < self.max_retries:
-                    time.sleep(0.5 * (2**attempt))
+                    time.sleep((1.0 * (2**attempt)) + random.uniform(0, 0.5))
                     continue
-                raise GeminiProviderError(f"Gemini request failed: {exc}", status_code=504) from exc
+                raise GeminiProviderError(f"Gemini request timed out: {exc}", status_code=504) from exc
             except GeminiProviderError as exc:
                 if exc.status_code in (429, 503) and attempt < self.max_retries:
-                    time.sleep(0.5 * (2**attempt))
+                    wait_sec = getattr(exc, "retry_after", None) or ((1.0 * (2**attempt)) + random.uniform(0, 0.5))
+                    time.sleep(min(wait_sec, 10.0))
                     continue
                 raise
 

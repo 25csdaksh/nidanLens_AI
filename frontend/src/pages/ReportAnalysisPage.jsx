@@ -65,9 +65,9 @@ export function ReportAnalysisPage() {
   return () => clearInterval(timer);
   }, [report?.processingStatus, id]);
 
-  const handleValueChange = (idx, newValue) => {
+  const handleParamChange = (idx, field, val) => {
     setEditableParams((prev) =>
-      prev.map((p, i) => (i === idx ? { ...p, value: newValue, verificationStatus: 'corrected' } : p))
+      prev.map((p, i) => (i === idx ? { ...p, [field]: val, verificationStatus: 'corrected' } : p))
     );
   };
 
@@ -191,27 +191,65 @@ export function ReportAnalysisPage() {
                 {editableParams.map((param, idx) => (
                   <tr key={idx} style={{ borderBottom: '1px solid var(--color-border)' }}>
                     <td style={{ padding: '0.75rem 0.5rem', fontWeight: 500 }}>
-                      <div>{param.canonicalName || param.name}</div>
+                      <input
+                        aria-label="Parameter name"
+                        value={param.canonicalName ?? param.name ?? ''}
+                        onChange={(e) => handleParamChange(idx, 'canonicalName', e.target.value)}
+                        style={{
+                          width: '100%',
+                          minWidth: 140,
+                          padding: '0.25rem 0.45rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--color-border)',
+                          fontWeight: 500,
+                        }}
+                      />
                       {param.sourceText && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', fontWeight: 400 }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', fontWeight: 400, marginTop: '0.2rem' }}>
                           {param.sourceText}
                         </div>
                       )}
                     </td>
                     <td style={{ padding: '0.75rem 0.5rem' }}>
                       <input
+                        aria-label="Parameter value"
                         value={param.value ?? param.originalValue ?? ''}
-                        onChange={(e) => handleValueChange(idx, e.target.value)}
+                        onChange={(e) => handleParamChange(idx, 'value', e.target.value)}
                         style={{
-                          width: 90,
+                          width: 85,
                           padding: '0.25rem 0.45rem',
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--color-border)',
                         }}
                       />
                     </td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{param.unit || '—'}</td>
-                    <td style={{ padding: '0.75rem 0.5rem' }}>{param.referenceRange || 'Not stated'}</td>
+                    <td style={{ padding: '0.75rem 0.5rem' }}>
+                      <input
+                        aria-label="Parameter unit"
+                        value={param.unit ?? ''}
+                        onChange={(e) => handleParamChange(idx, 'unit', e.target.value)}
+                        style={{
+                          width: 85,
+                          padding: '0.25rem 0.45rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--color-border)',
+                        }}
+                      />
+                    </td>
+                    <td style={{ padding: '0.75rem 0.5rem' }}>
+                      <input
+                        aria-label="Reference range"
+                        value={param.referenceRange ?? ''}
+                        placeholder="Not stated"
+                        onChange={(e) => handleParamChange(idx, 'referenceRange', e.target.value)}
+                        style={{
+                          width: 115,
+                          padding: '0.25rem 0.45rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--color-border)',
+                        }}
+                      />
+                    </td>
                     <td style={{ padding: '0.75rem 0.5rem' }}>
                       <Badge variant={getStatusVariant(param.status)}>{param.status}</Badge>
                     </td>
