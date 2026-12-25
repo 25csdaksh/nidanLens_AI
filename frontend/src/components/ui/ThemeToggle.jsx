@@ -1,12 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Sun, Moon } from 'lucide-react';
 
+function getStoredTheme() {
+  try {
+    if (typeof window !== 'undefined' && typeof window.localStorage?.getItem === 'function') {
+      return window.localStorage.getItem('nidan_theme') || 'light';
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return 'light';
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('nidan_theme') || 'light');
+  const [theme, setTheme] = useState(getStoredTheme);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('nidan_theme', theme);
+    try {
+      if (typeof window !== 'undefined' && typeof window.localStorage?.setItem === 'function') {
+        window.localStorage.setItem('nidan_theme', theme);
+      }
+    } catch {
+      // ignore storage access errors
+    }
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
