@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UploadCloud, FileText, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button, Card, Badge } from '../components/ui';
+import { API_BASE } from '../services/api';
 
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 const MAX_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
@@ -46,11 +47,10 @@ export function UploadReportPage() {
     const formData = new FormData();
     formData.append('report', file);
 
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
 
-    xhr.open('POST', `${apiBase}/reports/upload`, true);
+    xhr.open('POST', `${API_BASE}/reports/upload`, true);
     xhr.withCredentials = true;
 
     xhr.upload.onprogress = (e) => {
