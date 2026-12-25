@@ -7,7 +7,7 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 load_dotenv()
 
 from app.schemas.report import AnalysisResponse, ChatRequest, ChatResponse, ExtractedParameter
-from app.services.ocr_service import extract_parameters_from_document, OCRExtractionError
+from app.services.ocr_service import extract_parameters_from_document, OCRExtractionError, is_non_clinical_metadata
 from app.services.ai_service import generate_educational_explanations, generate_chat_reply
 from app.services.gemini_provider import GeminiProvider, GeminiProviderError
 
@@ -47,6 +47,8 @@ async def analyze_report(file: UploadFile = File(...)):
         try:
             vision_res, _meta = GeminiProvider().extract_medical_report_with_vision(content, mime_type)
             for item in vision_res.parameters:
+                if is_non_clinical_metadata(item.parameter_name) or is_non_clinical_metadata(item.canonical_name):
+                    continue
                 num_val = float(item.value) if isinstance(item.value, (int, float)) else None
                 parameters.append(
                     ExtractedParameter(

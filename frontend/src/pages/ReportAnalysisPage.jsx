@@ -56,7 +56,13 @@ export function ReportAnalysisPage() {
         })
         .catch(() => {});
     }, 2500);
-    return () => clearInterval(timer);
+    const totalCount = editableParams.length;
+  const withinCount = editableParams.filter((p) => p.status === 'Within stated range').length;
+  const aboveCount = editableParams.filter((p) => p.status === 'Above stated range').length;
+  const belowCount = editableParams.filter((p) => p.status === 'Below stated range').length;
+  const unassessableCount = totalCount - withinCount - aboveCount - belowCount;
+
+  return () => clearInterval(timer);
   }, [report?.processingStatus, id]);
 
   const handleValueChange = (idx, newValue) => {
@@ -96,6 +102,12 @@ export function ReportAnalysisPage() {
     return 'neutral';
   };
 
+  const totalCount = editableParams.length;
+  const withinCount = editableParams.filter((p) => p.status === 'Within stated range').length;
+  const aboveCount = editableParams.filter((p) => p.status === 'Above stated range').length;
+  const belowCount = editableParams.filter((p) => p.status === 'Below stated range').length;
+  const unassessableCount = totalCount - withinCount - aboveCount - belowCount;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <Link to="/reports" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
@@ -116,6 +128,16 @@ export function ReportAnalysisPage() {
           </Badge>
         </div>
       </div>
+
+      {totalCount > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
+          <Card><div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Total Extracted</div><div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{totalCount}</div></Card>
+          <Card><div style={{ fontSize: '0.8rem', color: 'var(--color-success)' }}>Within Range</div><div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-success)' }}>{withinCount}</div></Card>
+          <Card><div style={{ fontSize: '0.8rem', color: 'var(--color-warning)' }}>Above Range</div><div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-warning)' }}>{aboveCount}</div></Card>
+          <Card><div style={{ fontSize: '0.8rem', color: 'var(--color-warning)' }}>Below Range</div><div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-warning)' }}>{belowCount}</div></Card>
+          <Card><div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Not Assessable</div><div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{unassessableCount}</div></Card>
+        </div>
+      )}
 
       {['queued', 'processing'].includes(report.processingStatus) && (
         <Card>

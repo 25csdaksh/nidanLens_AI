@@ -12,6 +12,50 @@ class OCRExtractionError(Exception):
     pass
 
 
+NON_CLINICAL_KEYWORDS = {
+    "patient name",
+    "patient id",
+    "age",
+    "gender",
+    "sex",
+    "report date",
+    "sample collection",
+    "report time",
+    "sample type",
+    "referred by",
+    "phone",
+    "mobile",
+    "address",
+    "website",
+    "email",
+    "reg. no",
+    "reg no",
+    "page",
+    "invoice",
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec",
+}
+
+
+def is_non_clinical_metadata(name: str) -> bool:
+    lowered = name.strip().lower()
+    if any(kw in lowered for kw in NON_CLINICAL_KEYWORDS):
+        return True
+    if re.search(r"\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b", lowered):
+        return True
+    return False
+
+
 CANONICAL_MAP = {
     "hemoglobin": "Hemoglobin",
     "hemoglobin (hb)": "Hemoglobin",
@@ -34,7 +78,7 @@ CANONICAL_MAP = {
 }
 
 LINE_PATTERN = re.compile(
-    r"^(?P<name>[A-Za-z0-9\s\(\)\/\-]+?)\s*[:\-]?\s+(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?:[↑↓])?\s*(?P<unit>[a-zA-Z/%µ]+)?(?:\s*\(?(?:Ref(?:erence)?\s*[:\-]?\s*)?(?:(?P<low>\d[\d,]*(?:\.\d+)?)\s*[-–]\s*(?P<high>\d[\d,]*(?:\.\d+)?)|(?P<op>[<>]=?)\s*(?P<bound>\d[\d,]*(?:\.\d+)?))\)?)?$",
+    r"^(?P<name>[A-Za-z0-9\s\(\)\/\.\-]+?)\s*[:\-]?\s+(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?:[↑↓])?\s*(?P<unit>[a-zA-Z/%µ]+)?(?:\s*\(?(?:Ref(?:erence)?\s*[:\-]?\s*)?(?:(?P<low>\d[\d,]*(?:\.\d+)?)\s*[-–]\s*(?P<high>\d[\d,]*(?:\.\d+)?)|(?P<op>[<>]=?)\s*(?P<bound>\d[\d,]*(?:\.\d+)?))\)?)?$",
     re.IGNORECASE,
 )
 
@@ -92,6 +136,8 @@ def parse_structured_parameters(text: str) -> List[ExtractedParameter]:
             continue
 
         orig_name = match.group("name").strip()
+        if is_non_clinical_metadata(orig_name):
+            continue
         canonical = CANONICAL_MAP.get(orig_name.lower(), orig_name)
         val_str = match.group("value")
         unit = match.group("unit")
