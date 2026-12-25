@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { api } from '../services/api';
 import { Button, Card, Badge, LoadingState, ErrorState } from '../components/ui';
 
@@ -76,6 +76,16 @@ export function ReportAnalysisPage() {
     }
   };
 
+  const handleRetryAnalysis = async () => {
+    setError('');
+    try {
+      await api.post(`/reports/${id}/retry`, {});
+      fetchDetails();
+    } catch (err) {
+      setError(err.message || 'Unable to retry analysis');
+    }
+  };
+
   if (loading) return <LoadingState message="Loading report analysis..." />;
   if (error) return <ErrorState message={error} />;
   if (!report) return <ErrorState message="Report not found." />;
@@ -115,10 +125,17 @@ export function ReportAnalysisPage() {
 
       {report.extractionWarnings?.length > 0 && (
         <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.875rem', color: report.processingStatus === 'failed' ? 'var(--color-danger)' : 'var(--color-warning)' }}>
-            {report.extractionWarnings.map((w, i) => (
-              <div key={i}>{w}</div>
-            ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.875rem', color: report.processingStatus === 'failed' ? 'var(--color-danger)' : 'var(--color-warning)' }}>
+              {report.extractionWarnings.map((w, i) => (
+                <div key={i}>{w}</div>
+              ))}
+            </div>
+            {report.processingStatus === 'failed' && (
+              <Button variant="secondary" size="sm" onClick={handleRetryAnalysis}>
+                <RotateCcw size={14} /> Retry Analysis
+              </Button>
+            )}
           </div>
         </Card>
       )}

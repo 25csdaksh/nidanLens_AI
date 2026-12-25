@@ -11,6 +11,7 @@ import {
   verifyExtraction,
   renameReport,
   compareReports,
+  retryReportProcessing,
   deleteReport,
 } from '../controllers/reportController.js';
 
@@ -39,6 +40,7 @@ router.patch('/:id', renameReport);
 router.get('/:id/status', getReportStatus);
 router.get('/:id/analysis', getReportAnalysis);
 router.post('/:id/verify-extraction', verifyExtraction);
+router.post('/:id/retry', retryReportProcessing);
 router.delete('/:id', deleteReport);
 
 export default router;

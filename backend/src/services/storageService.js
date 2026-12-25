@@ -30,6 +30,17 @@ export async function savePrivateFile(buffer, originalFilename) {
   return storageKey;
 }
 
+export async function readPrivateFile(storageKey) {
+  if (storageKey?.startsWith('s3://')) {
+    throw new Error('S3 file retrieval requires S3 credentials.');
+  }
+  const targetPath = path.resolve(STORAGE_ROOT, path.basename(storageKey));
+  if (!targetPath.startsWith(STORAGE_ROOT)) {
+    throw new Error('Invalid storage path');
+  }
+  return fs.readFile(targetPath);
+}
+
 export async function deletePrivateFile(storageKey) {
   if (storageKey?.startsWith('s3://')) {
     return;

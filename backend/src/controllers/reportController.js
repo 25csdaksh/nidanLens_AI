@@ -1,7 +1,8 @@
 import { MedicalReport } from '../models/MedicalReport.js';
 import { Analysis } from '../models/Analysis.js';
-import { savePrivateFile, deletePrivateFile } from '../services/storageService.js';
+import { savePrivateFile, readPrivateFile, deletePrivateFile } from '../services/storageService.js';
 import { analyzeReportWithAIService } from '../services/aiClient.js';
+import { checkAndIncrementUsage } from '../services/billingService.js';
 import { validateFileSignature, computeFileHash, sanitizeFilename } from '../utils/fileValidation.js';
 import { compareReportParameters } from '../utils/reportComparison.js';
 
@@ -60,6 +61,14 @@ export async function uploadReport(req, res, next) {
         success: false,
         message: 'This exact report has already been uploaded.',
         data: { report: existing },
+      });
+    }
+
+    const quota = await checkAndIncrementUsage(req.user._id, 'reportsThisMonth');
+    if (!quota.allowed) {
+      return res.status(429).json({
+        success: false,
+        message: `Monthly report limit (${quota.limit}) reached for your ${quota.plan} plan.`,
       });
     }
 
@@ -252,6 +261,31 @@ export async function compareReports(req, res, next) {
         comparison,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function retryReportProcessing(req, res, next) {
+  try {
+    const report = await MedicalReport.findOne({ _id: req.params.id, userId: req.user._id }).select('+storageKey');
+    if (!report) {
+      return res.status(404).json({ success: false, message: 'Report not found' });
+    }
+    if (['queued', 'processing'].includes(report.processingStatus)) {
+      return res.status(409).json({ success: false, message: 'Report is already processing' });
+    }
+
+    const buffer = await readPrivateFile(report.storageKey);
+    report.processingStatus = 'queued';
+    report.extractionWarnings = [];
+    await report.save();
+
+    setImmediate(() => {
+      processReportInBackground(report._id, buffer, report.originalFilename, report.mimeType, req.user._id);
+    });
+
+    res.json({ success: true, data: { status: 'queued' } });
   } catch (err) {
     next(err);
   }
