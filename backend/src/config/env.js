@@ -14,5 +14,5 @@ export const env = {
   localStoragePath: process.env.LOCAL_STORAGE_PATH || './storage/reports',
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB || 15),
   aiServiceUrl: process.env.AI_SERVICE_URL || 'http://localhost:8000',
-  aiServiceTimeoutMs: Number(process.env.AI_SERVICE_TIMEOUT_MS || 60000),
+  aiServiceTimeoutMs: Number(process.env.AI_SERVICE_TIMEOUT_MS || 90000),
 };

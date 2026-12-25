@@ -34,15 +34,18 @@ def generate_educational_explanations(
 
     provider = GeminiProvider()
     explanations: List[EducationalExplanation] = []
-    for p in parameters:
-        try:
-            res, _meta = provider.explain_parameter(
-                parameter=p.canonicalName,
-                value=p.value,
-                unit=p.unit or "",
-                reference_range=p.referenceRange or "Not stated",
-                language=language,
-            )
+    batch_input = [
+        {
+            "parameter": p.canonicalName,
+            "value": p.value,
+            "unit": p.unit or "",
+            "reference_range": p.referenceRange or "Not stated",
+        }
+        for p in parameters
+    ]
+    try:
+        results, _meta = provider.explain_parameters_batch(batch_input, language=language)
+        for res in results:
             explanations.append(
                 EducationalExplanation(
                     parameter=res.parameter,
@@ -52,7 +55,8 @@ def generate_educational_explanations(
                     questionsForDoctor=res.questions_for_doctor,
                 )
             )
-        except GeminiProviderError:
+    except GeminiProviderError:
+        for p in parameters:
             explanations.append(
                 EducationalExplanation(
                     parameter=p.canonicalName,

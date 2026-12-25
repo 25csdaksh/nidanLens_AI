@@ -102,3 +102,33 @@ class GeminiProvider:
             }
         except (KeyError, IndexError, json.JSONDecodeError, ValidationError) as exc:
             raise GeminiProviderError(f"Malformed Gemini response: {exc}", status_code=502) from exc
+
+    def explain_parameters_batch(
+        self,
+        parameters: List[Dict[str, str]],
+        language: str = "English",
+    ) -> Tuple[List[ParameterExplanationV3], Dict[str, Any]]:
+        if not parameters:
+            return [], {"provider": "gemini", "model": self.model, "prompt_version": self.PROMPT_VERSION}
+        prompt = (
+            f"You are an educational medical terminology assistant. Respond strictly in {language}. "
+            f"Do NOT diagnose diseases or prescribe medications. "
+            f"For each parameter in this list: {json.dumps(parameters)}, return a JSON array of objects, "
+            f"each with keys: parameter, what_it_measures, result_context, "
+            f"possible_influencing_factors (list), limitations (list), questions_for_doctor (list), "
+            f"confidence ('low'|'moderate'|'high'), requires_review (bool), disclaimer."
+        )
+        raw = self._call_gemini_rest(prompt)
+        try:
+            text = raw["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(text)
+            items = parsed if isinstance(parsed, list) else parsed.get("explanations", [])
+            validated = [ParameterExplanationV3(**item) for item in items]
+            return validated, {
+                "provider": "gemini",
+                "model": self.model,
+                "prompt_version": self.PROMPT_VERSION,
+                "usage": raw.get("usageMetadata", {}),
+            }
+        except (KeyError, IndexError, json.JSONDecodeError, ValidationError, TypeError) as exc:
+            raise GeminiProviderError(f"Malformed Gemini batch response: {exc}", status_code=502) from exc
