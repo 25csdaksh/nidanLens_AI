@@ -24,6 +24,18 @@ def health():
     return {"status": "ok", "service": "nidanLens_AI-ai-service"}
 
 
+@app.get("/ready")
+def ready():
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    provider_mode = os.getenv("AI_PROVIDER", os.getenv("AI_PROVIDER_MODE", "mock")).lower()
+    return {
+        "status": "ok" if (provider_mode == "mock" or bool(api_key)) else "misconfigured",
+        "provider": provider_mode,
+        "geminiConfigured": bool(api_key),
+        "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+    }
+
+
 FLAG_TO_STATUS = {
     "normal": "Within stated range",
     "low": "Below stated range",

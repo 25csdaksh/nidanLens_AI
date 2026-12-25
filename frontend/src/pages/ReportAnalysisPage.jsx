@@ -42,7 +42,7 @@ export function ReportAnalysisPage() {
     let attempts = 0;
     const timer = setInterval(() => {
       attempts += 1;
-      if (attempts > 24) {
+      if (attempts > 40) {
         clearInterval(timer);
         return;
       }
