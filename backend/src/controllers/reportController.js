@@ -161,9 +161,23 @@ export async function getReportStatus(req, res, next) {
 
 export async function getReportAnalysis(req, res, next) {
   try {
+    const report = await MedicalReport.findOne({ _id: req.params.id, userId: req.user._id }).select(
+      'processingStatus extractionWarnings'
+    );
+    if (!report) {
+      return res.status(404).json({ success: false, message: 'Report not found' });
+    }
+
     const analysis = await Analysis.findOne({ reportId: req.params.id, userId: req.user._id });
     if (!analysis) {
-      return res.status(404).json({ success: false, message: 'Analysis not found' });
+      return res.status(200).json({
+        success: true,
+        data: {
+          analysis: null,
+          status: report.processingStatus,
+          warnings: report.extractionWarnings || [],
+        },
+      });
     }
     res.json({ success: true, data: { analysis } });
   } catch (err) {

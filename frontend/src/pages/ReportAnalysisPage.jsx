@@ -13,16 +13,24 @@ export function ReportAnalysisPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const fetchDetails = () => {
-    Promise.all([api.get(`/reports/${id}`), api.get(`/reports/${id}/analysis`).catch(() => null)])
-      .then(([repRes, anaRes]) => {
-        const rep = repRes.data?.report;
-        setReport(rep);
-        setEditableParams(rep?.extractedParameters || []);
+  const fetchDetails = async () => {
+    try {
+      const repRes = await api.get(`/reports/${id}`);
+      const rep = repRes.data?.report;
+      setReport(rep);
+      setEditableParams(rep?.extractedParameters || []);
+
+      if (rep && ['completed', 'needs_review'].includes(rep.processingStatus)) {
+        const anaRes = await api.get(`/reports/${id}/analysis`).catch(() => null);
         setAnalysis(anaRes?.data?.analysis || null);
-      })
-      .catch((err) => setError(err.message || 'Failed to load report'))
-      .finally(() => setLoading(false));
+      } else {
+        setAnalysis(null);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to load report');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -31,12 +39,22 @@ export function ReportAnalysisPage() {
 
   useEffect(() => {
     if (!report || !['queued', 'processing'].includes(report.processingStatus)) return;
+    let attempts = 0;
     const timer = setInterval(() => {
-      api.get(`/reports/${id}/status`).then((res) => {
-        if (!['queued', 'processing'].includes(res.data?.status)) {
-          fetchDetails();
-        }
-      });
+      attempts += 1;
+      if (attempts > 24) {
+        clearInterval(timer);
+        return;
+      }
+      api
+        .get(`/reports/${id}/status`)
+        .then((res) => {
+          if (!['queued', 'processing'].includes(res.data?.status)) {
+            clearInterval(timer);
+            fetchDetails();
+          }
+        })
+        .catch(() => {});
     }, 2500);
     return () => clearInterval(timer);
   }, [report?.processingStatus, id]);
@@ -92,6 +110,16 @@ export function ReportAnalysisPage() {
       {['queued', 'processing'].includes(report.processingStatus) && (
         <Card>
           <LoadingState message="Extracting and validating parameters..." />
+        </Card>
+      )}
+
+      {report.extractionWarnings?.length > 0 && (
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.875rem', color: report.processingStatus === 'failed' ? 'var(--color-danger)' : 'var(--color-warning)' }}>
+            {report.extractionWarnings.map((w, i) => (
+              <div key={i}>{w}</div>
+            ))}
+          </div>
         </Card>
       )}
 
